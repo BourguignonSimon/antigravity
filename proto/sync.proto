@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package sync;
+
+import "biometrics.proto";
+
+message SyncRequest {
+  string user_id = 1;
+  biometrics.SyncPlatform platform = 2;
+  string since_timestamp = 3;       // ISO-8601, fetch data newer than this
+  string chunk_id = 4;              // UUID for idempotency
+}
+
+message SyncResponse {
+  string chunk_id = 1;
+  biometrics.SyncState result_state = 2;
+  string error_message = 3;
+  uint32 items_synced = 4;
+  string completed_at = 5;          // ISO-8601
+}

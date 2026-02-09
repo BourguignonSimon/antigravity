@@ -1,0 +1,45 @@
+name: anitgravity_app
+description: "Ultra-Trail Integrated Coach - AI-powered training copilot for ultra-marathon athletes."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.6
+  rust_lib_anitgravity_app:
+    path: rust_builder
+
+  # Rust-Flutter bridge (required by auto-generated code in lib/src/rust/)
+  flutter_rust_bridge: 2.11.1
+
+  # State Management (BLoC pattern per architecture)
+  flutter_bloc: ^8.1.6
+  equatable: ^2.0.5
+
+  # Backend & Auth
+  supabase_flutter: ^2.7.0
+
+  # Typography (runtime loading, bundled fonts deferred)
+  google_fonts: ^6.2.1
+
+  # Utilities
+  uuid: ^4.5.1
+  intl: ^0.19.0
+  connectivity_plus: ^6.1.0
+  path_provider: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  bloc_test: ^9.1.7
+  mocktail: ^1.0.4
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

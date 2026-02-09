@@ -1,0 +1,228 @@
+syntax = "proto3";
+
+package biometrics;
+
+// ──────────────────────────────────────────────
+// Enumerations
+// ──────────────────────────────────────────────
+
+enum DataSource {
+  DATA_SOURCE_UNSPECIFIED = 0;
+  DATA_SOURCE_GARMIN_CONNECT = 1;
+  DATA_SOURCE_NOLIO_API = 2;
+  DATA_SOURCE_MANUAL = 3;
+  DATA_SOURCE_ESTIMATED = 4;
+}
+
+enum ActivityType {
+  ACTIVITY_TYPE_UNSPECIFIED = 0;
+  ACTIVITY_TYPE_RUN = 1;
+  ACTIVITY_TYPE_STRENGTH = 2;
+  ACTIVITY_TYPE_RECOVERY = 3;
+  ACTIVITY_TYPE_CROSS_TRAIN = 4;
+  ACTIVITY_TYPE_OTHER = 5;
+}
+
+enum ReadinessVerdict {
+  READINESS_VERDICT_UNSPECIFIED = 0;
+  READINESS_VERDICT_OPTIMAL = 1;
+  READINESS_VERDICT_CAUTION = 2;
+  READINESS_VERDICT_COMPROMISED = 3;
+}
+
+enum TrustTier {
+  TRUST_TIER_UNSPECIFIED = 0;
+  TRUST_TIER_METABOLIC_DANGER = 1;
+  TRUST_TIER_SUBJECTIVE_VETO = 2;
+  TRUST_TIER_PIVOT = 3;
+  TRUST_TIER_ALIGNED = 4;
+}
+
+enum DeltaStatus {
+  DELTA_STATUS_UNSPECIFIED = 0;
+  DELTA_STATUS_PROPOSED = 1;
+  DELTA_STATUS_ACCEPTED = 2;
+  DELTA_STATUS_DECLINED = 3;
+  DELTA_STATUS_SYNC_PENDING = 4;
+  DELTA_STATUS_SYNCED = 5;
+  DELTA_STATUS_EXPIRED = 6;
+}
+
+enum SyncPlatform {
+  SYNC_PLATFORM_UNSPECIFIED = 0;
+  SYNC_PLATFORM_GARMIN_CONNECT = 1;
+  SYNC_PLATFORM_NOLIO = 2;
+}
+
+enum SyncState {
+  SYNC_STATE_UNSPECIFIED = 0;
+  SYNC_STATE_IDLE = 1;
+  SYNC_STATE_SYNCING = 2;
+  SYNC_STATE_COMPLETED = 3;
+  SYNC_STATE_FAILED = 4;
+  SYNC_STATE_PAUSED = 5;
+}
+
+enum TrainingZone {
+  TRAINING_ZONE_UNSPECIFIED = 0;
+  TRAINING_ZONE_1_RECOVERY = 1;
+  TRAINING_ZONE_2_AEROBIC = 2;
+  TRAINING_ZONE_3_TEMPO = 3;
+  TRAINING_ZONE_4_THRESHOLD = 4;
+  TRAINING_ZONE_5_VO2_MAX = 5;
+}
+
+// ──────────────────────────────────────────────
+// Biometric Messages
+// ──────────────────────────────────────────────
+
+message HrvReading {
+  string id = 1;
+  string user_id = 2;
+  double rmssd = 3;
+  string timestamp = 4;             // ISO-8601
+  DataSource source = 5;
+}
+
+message SleepData {
+  string id = 1;
+  string user_id = 2;
+  uint32 total_sleep_seconds = 3;
+  uint32 deep_sleep_seconds = 4;
+  uint32 rem_sleep_seconds = 5;
+  uint32 light_sleep_seconds = 6;
+  uint32 awake_seconds = 7;
+  uint32 sleep_score = 8;
+  string timestamp = 9;             // ISO-8601
+  DataSource source = 10;
+}
+
+message ActivityRecord {
+  string id = 1;
+  string user_id = 2;
+  ActivityType activity_type = 3;
+  double duration_seconds = 4;
+  double distance_meters = 5;
+  uint32 avg_heart_rate = 6;
+  uint32 calories = 7;
+  double elevation_gain_meters = 8;
+  string timestamp = 9;             // ISO-8601
+  DataSource source = 10;
+}
+
+message HrvBaseline {
+  string user_id = 1;
+  double baseline_rmssd = 2;
+  uint32 sample_count = 3;
+  string window_start = 4;          // ISO-8601
+  string window_end = 5;            // ISO-8601
+  string calculated_at = 6;         // ISO-8601
+}
+
+message SubjectiveInput {
+  string id = 1;
+  string user_id = 2;
+  uint32 mood = 3;                  // 1-10
+  uint32 energy = 4;                // 1-10
+  string notes = 5;
+  string timestamp = 6;             // ISO-8601
+  bool synced = 7;
+}
+
+message ReadinessScore {
+  string user_id = 1;
+  double overall_score = 2;         // 0.0 - 100.0
+  double hrv_component = 3;
+  double sleep_component = 4;
+  double subjective_component = 5;
+  bool is_estimated = 6;
+  bool is_overridden = 7;
+  double override_value = 8;
+  string timestamp = 9;             // ISO-8601
+  ReadinessVerdict verdict = 10;
+}
+
+// ──────────────────────────────────────────────
+// Decision Engine Messages
+// ──────────────────────────────────────────────
+
+message ConflictResolution {
+  string id = 1;
+  string user_id = 2;
+  TrustTier trust_tier = 3;
+  ReadinessVerdict hardware_verdict = 4;
+  SubjectiveInput subjective_input = 5;
+  ReadinessVerdict resolved_verdict = 6;
+  string reasoning = 7;
+  string timestamp = 8;             // ISO-8601
+}
+
+message RunDelta {
+  double pace_adjustment_sec_per_km = 1;
+  double duration_adjustment_minutes = 2;
+  TrainingZone suggested_zone = 3;
+}
+
+message StrengthDelta {
+  double load_adjustment_percent = 1;
+  int32 volume_adjustment_sets = 2;
+}
+
+message FuelingDelta {
+  double carbs_grams_per_hour = 1;
+  double hydration_ml_per_hour = 2;
+}
+
+message EvidenceWeighting {
+  double biometric_weight = 1;      // 0.0 - 1.0
+  double subjective_weight = 2;     // 0.0 - 1.0
+  double data_confidence = 3;       // 0.0 - 1.0
+  repeated string contributing_factors = 4;
+}
+
+message AdaptationDelta {
+  string id = 1;
+  string user_id = 2;
+  RunDelta run_delta = 3;
+  StrengthDelta strength_delta = 4;
+  FuelingDelta fueling_delta = 5;
+  double source_readiness_score = 6;
+  DeltaStatus status = 7;
+  EvidenceWeighting evidence = 8;
+  string timestamp = 9;             // ISO-8601
+}
+
+message VolumeDeviation {
+  string user_id = 1;
+  uint32 window_days = 2;
+  double planned_volume_minutes = 3;
+  double actual_volume_minutes = 4;
+  double deviation_percent = 5;
+  bool intervention_triggered = 6;
+  string calculated_at = 7;         // ISO-8601
+}
+
+// ──────────────────────────────────────────────
+// Sync Messages
+// ──────────────────────────────────────────────
+
+message SyncStatus {
+  SyncPlatform platform = 1;
+  SyncState state = 2;
+  string last_successful_sync = 3;  // ISO-8601
+  uint32 pending_items = 4;
+  string error_message = 5;
+}
+
+// ──────────────────────────────────────────────
+// Composite Stream (for bulk transfer)
+// ──────────────────────────────────────────────
+
+message BiometricStream {
+  string user_id = 1;
+  repeated HrvReading hrv_samples = 2;
+  repeated SleepData sleep_records = 3;
+  repeated ActivityRecord activities = 4;
+  repeated SubjectiveInput subjective_inputs = 5;
+  string chunk_id = 6;              // UUID for idempotent sync
+}
